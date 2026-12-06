@@ -48,6 +48,14 @@ jobs:
           assert h[0x0:0xC] != b"", "empty title"
           PY
 
+      - name: Host-side format tests (independent .d2a parser + header check)
+        run: |
+          set -e
+          python3 tests/generate_example_d2a.py /tmp/ci_example.d2a
+          python3 tests/verify_d2a.py /tmp/ci_example.d2a
+          python3 tests/verify_d2a.py examples/DisneyStudio_Demo.d2a
+          python3 tests/check_nds.py Disney2DAnimationStudio.nds
+
       - name: Upload .nds artifact
         uses: actions/upload-artifact@v4
         with:

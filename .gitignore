@@ -7,6 +7,7 @@ build/
 *.map
 *.nds
 *.srl
+dist/
 # editor/OS noise
 *.swp
 Thumbs.db
