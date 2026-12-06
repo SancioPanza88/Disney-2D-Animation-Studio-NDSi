@@ -34,10 +34,12 @@ void App::drawProjMode() {
     drawText(bottom, 4, 112, pf.c_str(), Palette::get(Palette::TEXT), 1);
     drawText(bottom, 4, 121, dirty ? "* UNSAVED CHANGES" : "SAVED OK",
              dirty ? Palette::get(Palette::WARN) : Palette::get(Palette::OK), 1);
-    drawText(bottom, 4, 131, intStr((int)proj.frames.size()) + "F " +
-                                 intStr((int)proj.layers.size()) + "L " +
-                                 intStr((int)proj.images.size()) + "IMG",
-             Palette::get(Palette::TEXT_DIM), 1);
+    {
+        std::string counts = intStr((int)proj.frames.size()) + "F " +
+                             intStr((int)proj.layers.size()) + "L " +
+                             intStr((int)proj.images.size()) + "IMG";
+        drawText(bottom, 4, 131, counts.c_str(), Palette::get(Palette::TEXT_DIM), 1);
+    }
 
     // right settings panel
     const int RX = 126;
