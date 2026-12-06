@@ -1,0 +1,56 @@
+name: Build Disney 2D Animation Studio (.nds)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nintendo DS development packages
+        run: |
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm nds-dev nds-libpng nds-zlib
+          echo "--- devkitPro tree (diagnostics) ---"
+          ls /opt/devkitpro/libnds/include | head -30
+          ls /opt/devkitpro/portlibs/nds/lib | head -40
+          ls /opt/devkitpro/portlibs/nds/include | head -40
+          ndstool --help 2>&1 | head -12 || true
+
+      - name: Build .nds (remote only - devkitARM / libnds)
+        run: make clean && make
+
+      - name: Verify output
+        run: |
+          set -e
+          ls -la *.nds
+          test -s Disney2DAnimationStudio.nds
+          SZ=$(stat -c %s Disney2DAnimationStudio.nds)
+          echo "NDS size bytes: $SZ"
+          if [ "$SZ" -lt 32768 ]; then echo "ERROR: .nds unexpectedly small"; exit 1; fi
+          ndstool -i Disney2DAnimationStudio.nds || true
+          python3 - <<'PY'
+          with open("Disney2DAnimationStudio.nds","rb") as f:
+              h=f.read(0x200)
+          print("magic[0:4] =", h[0:4])
+          print("title      =", h[0x0:0xC])
+          print("gamecode   =", h[0xC:0x10], "makercode=", h[0x10:0x12])
+          print("unitcode   =", h[0x12], "(2 = NDS+DSi enhanced, 3 = DSi-only)")
+          assert h[0x0:0xC] != b"", "empty title"
+          PY
+
+      - name: Upload .nds artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Disney2DAnimationStudio-ndsi
+          path: Disney2DAnimationStudio.nds
+          if-no-files-found: error

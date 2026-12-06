@@ -1,0 +1,13 @@
+# devkitARM build outputs (produced by GitHub Actions, downloaded locally on demand)
+build/
+*.arm7
+*.arm9
+*.elf
+*.lst
+*.map
+*.nds
+*.srl
+# editor/OS noise
+*.swp
+Thumbs.db
+.DS_Store
