@@ -374,7 +374,7 @@ void App::drawFileMode() {
         drawText(bottom, 155, 74, nm.c_str(), Palette::get(Palette::TEXT), 1);
         char ib[32];
         if (sel->isDir) snprintf(ib, sizeof(ib), "FOLDER");
-        else snprintf(ib, sizeof(ib), "%u KB", sel->size / 1024);
+        else snprintf(ib, sizeof(ib), "%u KB", (unsigned)(sel->size / 1024));
         drawText(bottom, 155, 83, ib, Palette::get(Palette::TEXT_DIM), 1);
         if (!thumbCache.empty() && thumbForPath == sel->fullPath) {
             char db[32];

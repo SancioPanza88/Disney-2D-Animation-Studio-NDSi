@@ -84,7 +84,7 @@ int App::stepper(int x, int y, int w, int h, const char* valueText) {
 }
 
 // ---------- canvas mapping (draw mode) ----------
-float App::viewScale() const { return 0.75f * (float)zoom; }
+// (viewScale() is defined inline in app.h)
 void App::clampPan() {
     float s = viewScale();
     float visW = (float)DVW / s, visH = (float)DVH / s;
