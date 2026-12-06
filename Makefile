@@ -7,6 +7,11 @@ ifeq ($(strip $(DEVKITARM)),)
 $(error "Please set DEVKITARM in your environment. export DEVKITARM=<path to>devkitARM")
 endif
 
+# ds_rules snapshots these at include time, so set them BEFORE the include.
+GAME_TITLE		:=	Disney 2D Anim Studio
+GAME_SUBTITLE1	:=	2D Animation Studio for NDSi
+GAME_SUBTITLE2	:=	Homebrew - see README.md
+
 include $(DEVKITARM)/ds_rules
 
 #---------------------------------------------------------------------------------
@@ -22,10 +27,6 @@ SOURCES		:=	source source/graphics source/input source/animation source/drawing 
 DATA		:=
 INCLUDES	:=	include
 GRAPHICS	:=
-
-GAME_TITLE		:=	Disney 2D Anim Studio
-GAME_SUBTITLE1	:=	2D Animation Studio for NDSi
-GAME_SUBTITLE2	:=	Homebrew - see README.md
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -48,7 +49,7 @@ LDFLAGS	=	-specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 # -lz    zlib (devkitPro portlib nds-zlib), required by libpng
 # -lnds9 libnds ARM9 (ds_rules appends the Calico core)
 #---------------------------------------------------------------------------------
-LIBS	:= -lfat -lpng -lz -lnds9
+LIBS	:= -lfat -lpng -lz -lnds9 -lm
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries
