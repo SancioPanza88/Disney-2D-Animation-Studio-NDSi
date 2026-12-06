@@ -175,16 +175,23 @@ void App::drawTop() {
     if (previewPanX < 0) previewPanX = 0; if (previewPanX > maxPX) previewPanX = maxPX;
     if (previewPanY < 0) previewPanY = 0; if (previewPanY > maxPY) previewPanY = maxPY;
     if (previewZoom <= 1) { previewPanX = 0; previewPanY = 0; }
-    for (int sy = 0; sy < 192; ++sy) {
-        int cy = (int)(previewPanY + (float)sy * visH / 192.0f);
-        if (cy < 0) cy = 0; if (cy >= CANVAS_H) cy = CANVAS_H - 1;
-        const uint16_t* srcRow = &compTmpA[(size_t)cy * CANVAS_W];
-        uint16_t* dstRow = &top.p[sy * FB::STRIDE];
+    {
+        // integer lookup tables: avoids float math per pixel on the ARM9
+        int xmap[256];
         for (int sx = 0; sx < 256; ++sx) {
             int cx = (int)(previewPanX + (float)sx * visW / 256.0f);
             if (cx < 0) cx = 0; if (cx >= CANVAS_W) cx = CANVAS_W - 1;
-            uint16_t c = srcRow[cx];
-            dstRow[sx] = (c & 0x8000) ? c : paper;
+            xmap[sx] = cx;
+        }
+        for (int sy = 0; sy < 192; ++sy) {
+            int cy = (int)(previewPanY + (float)sy * visH / 192.0f);
+            if (cy < 0) cy = 0; if (cy >= CANVAS_H) cy = CANVAS_H - 1;
+            const uint16_t* srcRow = &compTmpA[(size_t)cy * CANVAS_W];
+            uint16_t* dstRow = &top.p[sy * FB::STRIDE];
+            for (int sx = 0; sx < 256; ++sx) {
+                uint16_t c = srcRow[xmap[sx]];
+                dstRow[sx] = (c & 0x8000) ? c : paper;
+            }
         }
     }
     if (proj.guides) {
@@ -278,8 +285,6 @@ void App::drawTimeline() {
                     uint16_t c = 0;
                     for (int l = (int)proj.layers.size() - 1; l >= 0; --l) {
                         const uint16_t* bm = proj.bitmapConst(f, l);
-                        if (bm && !proj.layers[l].locked) { // locked still painted; locked check is edit-only, so undo:
-                        }
                         if (bm) { c = bm[cy * CANVAS_W + cx]; if (c & 0x8000) break; }
                     }
                     if (!c && !proj.frames[f].sprites.empty()) {

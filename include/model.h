@@ -19,8 +19,8 @@ static const int MAX_TRACKS = 16;
 static const int MAX_KEYS_PER_TRACK = 64;
 // Memory budgets (bytes). Deliberately sized for the DS-mode ~4 MB main RAM
 // so the same .nds is safe launched in DS mode as well as DSi mode.
-static const size_t BITMAP_BUDGET   = 2400000;
-static const size_t IMAGE_BUDGET    = 1200000;
+static const size_t BITMAP_BUDGET   = 1900000;
+static const size_t IMAGE_BUDGET    = 1000000;
 static const size_t MAX_CLIPBOARD_PX = 160 * 120;
 
 inline uint16_t packRGB(int r8, int g8, int b8) {

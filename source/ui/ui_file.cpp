@@ -283,9 +283,9 @@ void App::saveProjectTo(const std::string& path) {
 void App::loadProjectFrom(const std::string& path) {
     bool warned = false;
     std::string err;
-    Project before = proj; // keep a copy so a failed load never loses work
+    // loadProjectFile parses into a temporary and only assigns on success,
+    // so the current project stays intact if loading fails.
     if (!loadProjectFile(proj, path.c_str(), err, warned)) {
-        proj = before;
         setStatus("Load failed: " + err);
         return;
     }
@@ -382,13 +382,13 @@ void App::drawFileMode() {
             drawText(bottom, 155, 92, db, Palette::get(Palette::TEXT_DIM), 1);
         }
     }
-    btn(155, 102, 48, 13, "UP", false, browserPath != "/");
-    btn(205, 102, 48, 13, "REF", false);
-    btn(155, 117, 48, 13, seqMode ? "SEQ" : "IMP", seqMode);
-    btn(205, 117, 48, 13, seqMode ? "SEQDRW" : "IMP+PL", false);
-    btn(155, 132, 48, 13, "SEQMDE", seqMode);
+    btn(155, 101, 48, 12, "UP", false, browserPath != "/");
+    btn(205, 101, 48, 12, "REF", false);
+    btn(155, 114, 48, 12, seqMode ? "SEQ" : "IMP", seqMode);
+    btn(205, 114, 48, 12, seqMode ? "SEQDRW" : "IMP+PL", false);
+    btn(155, 127, 48, 12, "SEQMDE", seqMode);
     bool selIsPng = sel && hasExtension(sel->name, ".png");
-    btn(205, 132, 48, 13, "SHEET", false, selIsPng);
+    btn(205, 127, 48, 12, "SHEET", false, selIsPng);
 }
 
 void App::touchFileMode() {
@@ -417,23 +417,23 @@ void App::touchFileMode() {
                        entries[browserSel].fullPath);
         return;
     }
-    if (hit(155, 102, 48, 13)) { browserEnter(parentOf(browserPath)); return; }
-    if (hit(205, 102, 48, 13)) { refreshBrowser(); setStatus("Folder refreshed"); return; }
-    if (hit(155, 117, 48, 13)) { // IMP / SEQ as sprite frames
+    if (hit(155, 101, 48, 12)) { browserEnter(parentOf(browserPath)); return; }
+    if (hit(205, 101, 48, 12)) { refreshBrowser(); setStatus("Folder refreshed"); return; }
+    if (hit(155, 114, 48, 12)) { // IMP / SEQ as sprite frames
         if (seqMode) importSequence(false); else importSelectedImage(false);
         return;
     }
-    if (hit(205, 117, 48, 13)) { // IMP+PLACE / SEQ as drawn frames
+    if (hit(205, 114, 48, 12)) { // IMP+PLACE / SEQ as drawn frames
         if (seqMode) importSequence(true); else importSelectedImage(true);
         return;
     }
-    if (hit(155, 132, 48, 13)) {
+    if (hit(155, 127, 48, 12)) {
         seqMode = !seqMode;
         if (!seqMode) seqChecked.clear();
         setStatus(seqMode ? "Sequence mode: tap images to tick them" : "Sequence mode off");
         return;
     }
-    if (hit(205, 132, 48, 13)) {
+    if (hit(205, 127, 48, 12)) {
         if (browserSel >= 0 && browserSel < (int)entries.size() &&
             hasExtension(entries[browserSel].name, ".png"))
             openSheetEditor(entries[browserSel].fullPath);
@@ -455,7 +455,7 @@ void App::drawSheetEditor() {
     if (fn.size() > 20) fn = fn.substr(0, 20);
     drawText(bottom, 4, 25, fn.c_str(), Palette::get(Palette::TEXT_DIM), 1);
     // preview (checker + scaled sheet + grid)
-    const int PX = 4, PY = 34, PW = 150, PH = 100;
+    const int PX = 4, PY = 34, PW = 150, PH = 94;
     bottom.rect(PX, PY, PX + PW - 1, PY + PH - 1, Palette::get(Palette::PANEL_LO));
     bottom.frame(PX, PY, PX + PW - 1, PY + PH - 1, Palette::get(Palette::BORDER));
     if (!sheetImg.empty()) {
@@ -494,7 +494,7 @@ void App::drawSheetEditor() {
     char ib[48];
     snprintf(ib, sizeof(ib), "SRC %dx%d  CELL %d/%d", sheetImg.origW, sheetImg.origH,
              sheetCols * sheetRows, sheetCols * sheetRows);
-    drawText(bottom, 4, 136, ib, Palette::get(Palette::TEXT_DIM), 1);
+    drawText(bottom, 4, 130, ib, Palette::get(Palette::TEXT_DIM), 1);
 
     // right-panel steppers
     struct RowDef { const char* label; int value; };
@@ -519,7 +519,7 @@ void App::touchSheetEditor() {
     if ((keysDown() & KEY_B) && tDown) { /* handled below via button; B key checked in run loop modals */ }
     if (keysDown() & KEY_B) { sheetOpen = false; setStatus("Sheet editor closed"); return; }
     // preview tap: toggle cell at touch
-    const int PX = 4, PY = 34, PW = 150, PH = 100;
+    const int PX = 4, PY = 34, PW = 150, PH = 94;
     if (tDown && hit(PX, PY, PW, PH) && !sheetImg.empty()) {
         float sc = (float)PW / (float)sheetImg.w;
         float sc2 = (float)PH / (float)sheetImg.h;

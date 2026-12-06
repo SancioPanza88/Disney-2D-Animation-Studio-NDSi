@@ -48,7 +48,7 @@ void App::addSpriteFromSelectedImage() {
     fr.sprites.push_back(s);
     selSpriteIdx = (int)fr.sprites.size() - 1;
     dirty = true;
-    setStatus("Part added - drag on workspace to move");
+    setStatus("Part added - DRAG box bottom-left moves it");
 }
 void App::deleteSelectedSprite() {
     Frame& fr = proj.frames[curFrame];
@@ -168,6 +168,9 @@ void App::drawSpriteMode() {
         snprintf(line, sizeof(line), "%d:%s", idx, shortName(proj.images[idx].name, 11).c_str());
         drawText(bottom, 4, y + 2, line, Palette::get(Palette::TEXT), 1);
     }
+    bottom.frame(2, 118, 93, 137, Palette::get(Palette::BORDER));
+    drawText(bottom, 4, 121, "DRAG HERE:", Palette::get(Palette::TEXT_DIM), 1);
+    drawText(bottom, 4, 130, "MOVE PART", Palette::get(Palette::TEXT_DIM), 1);
 
     drawText(bottom, 100, 16, ("PARTS F" + intStr(curFrame + 1)).c_str(), Palette::get(Palette::TEXT_DIM), 1);
     Frame& fr = proj.frames[curFrame];
@@ -254,8 +257,9 @@ void App::touchSpriteMode() {
             return;
         }
         if (hit(PROP_X + 38, 128, 38, 11)) { cycleSpriteParent(1); return; }
-        // start drag anywhere else in the workspace
-        if (selSprite() && tx < 256 && ty >= 14 && ty < 139) {
+        // start drag in the DRAG box (bottom-left, clear of all controls);
+        // once grabbed, the stylus may move anywhere on the workspace.
+        if (selSprite() && tx >= 2 && tx < 174 && ty >= 118 && ty < 139) {
             spriteDragging = true;
             spriteDragPrevX = tx; spriteDragPrevY = ty;
             return;

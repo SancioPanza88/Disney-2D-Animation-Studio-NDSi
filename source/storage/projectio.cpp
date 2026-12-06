@@ -2,21 +2,36 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <utility>
 
 namespace d2a {
 namespace {
 
+// Streaming writer: bytes go straight to the SD file while the running
+// checksum is accumulated, so saving never duplicates the whole project
+// in RAM.
 struct Writer {
-    std::vector<uint8_t> b;
-    void u8(uint32_t v) { b.push_back((uint8_t)(v & 255)); }
+    FILE* f = nullptr;
+    uint32_t sum = 0;
+    bool ok = true;
+    void u8(uint32_t v) {
+        if (fputc((int)(v & 255), f) == EOF) ok = false;
+        sum += (v & 255);
+    }
     void u16(uint32_t v) { u8(v); u8(v >> 8); }
     void u32(uint32_t v) { u8(v); u8(v >> 8); u8(v >> 16); u8(v >> 24); }
     void i32(int32_t v) { u32((uint32_t)v); }
+    void u32raw(uint32_t v) { // trailer checksum: not part of the sum
+        if (fputc((int)(v & 255), f) == EOF) ok = false;
+        if (fputc((int)((v >> 8) & 255), f) == EOF) ok = false;
+        if (fputc((int)((v >> 16) & 255), f) == EOF) ok = false;
+        if (fputc((int)((v >> 24) & 255), f) == EOF) ok = false;
+    }
     void str(const std::string& s) {
         size_t n = s.size();
         if (n > 250) n = 250;
         u16((uint32_t)n);
-        for (size_t i = 0; i < n; ++i) b.push_back((uint8_t)s[i]);
+        for (size_t i = 0; i < n; ++i) u8((uint8_t)s[i]);
     }
     void pixels(const std::vector<uint16_t>& px) {
         for (size_t i = 0; i < px.size(); ++i) u16(px[i]);
@@ -41,7 +56,6 @@ struct Reader {
         pos += len;
         return s;
     }
-    // copies count u16 pixels; returns false on overrun
     bool pixels(std::vector<uint16_t>& out, size_t count) {
         if (pos + count * 2 > n) { ok = false; return false; }
         out.resize(count);
@@ -58,7 +72,10 @@ int clampInt(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 } // namespace
 
 bool saveProjectFile(const Project& p, const char* path, std::string& err) {
+    FILE* fp = fopen(path, "wb");
+    if (!fp) { err = "cannot create project file"; return false; }
     Writer w;
+    w.f = fp;
     const char magic[4] = {'D', '2', 'A', '1'};
     for (int i = 0; i < 4; ++i) w.u8((uint8_t)magic[i]);
     w.u32(1);                        // version
@@ -126,16 +143,10 @@ bool saveProjectFile(const Project& p, const char* path, std::string& err) {
             w.i32(k.visible ? 1 : 0); w.i32(k.interp);
         }
     }
-    uint32_t sum = 0;
-    for (size_t i = 0; i < w.b.size(); ++i) sum += w.b[i];
-    w.u32(sum);
-
-    FILE* fp = fopen(path, "wb");
-    if (!fp) { err = "cannot create project file"; return false; }
-    bool ok = fwrite(w.b.data(), 1, w.b.size(), fp) == w.b.size();
+    w.u32raw(w.sum);
     fclose(fp);
-    if (!ok) err = "project write failed (SD full?)";
-    return ok;
+    if (!w.ok) { err = "project write failed (SD full?)"; return false; }
+    return true;
 }
 
 bool loadProjectFile(Project& out, const char* path, std::string& err, bool& checksumWarned) {
@@ -144,7 +155,7 @@ bool loadProjectFile(Project& out, const char* path, std::string& err, bool& che
     if (!fp) { err = "cannot open project file"; return false; }
     if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); err = "seek failed"; return false; }
     long sz = ftell(fp);
-    if (sz < 116 || sz > 16 * 1024 * 1024) { fclose(fp); err = "project file size out of range"; return false; }
+    if (sz < 116 || sz > 6 * 1024 * 1024) { fclose(fp); err = "project file size out of range"; return false; }
     fseek(fp, 0, SEEK_SET);
     std::vector<uint8_t> buf((size_t)sz);
     if (fread(buf.data(), 1, (size_t)sz, fp) != (size_t)sz) { fclose(fp); err = "project read failed"; return false; }
@@ -269,7 +280,7 @@ bool loadProjectFile(Project& out, const char* path, std::string& err, bool& che
     }
     if (!r.ok) { err = "truncated project"; return false; }
     tmp.ensureInvariant();
-    out = tmp;
+    out = std::move(tmp);
     return true;
 }
 

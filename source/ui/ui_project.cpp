@@ -73,11 +73,11 @@ void App::drawProjMode() {
     char mem[64];
     snprintf(mem, sizeof(mem), "BITMAPS %dKB/%dKB", (int)(proj.bitmapBytes() / 1024),
              (int)(BITMAP_BUDGET / 1024));
-    drawText(bottom, RX, 116, mem, Palette::get(Palette::TEXT_DIM), 1);
+    drawText(bottom, RX, 114, mem, Palette::get(Palette::TEXT_DIM), 1);
     snprintf(mem, sizeof(mem), "IMAGES %dKB/%dKB", (int)(proj.imageBytes() / 1024),
              (int)(IMAGE_BUDGET / 1024));
-    drawText(bottom, RX, 125, mem, Palette::get(Palette::TEXT_DIM), 1);
-    drawText(bottom, RX, 134, "1-BIT ALPHA CANVAS", Palette::get(Palette::TEXT_DIM), 1);
+    drawText(bottom, RX, 123, mem, Palette::get(Palette::TEXT_DIM), 1);
+    drawText(bottom, RX, 132, "1-BIT ALPHA CANVAS", Palette::get(Palette::TEXT_DIM), 1);
 }
 
 void App::touchProjMode() {

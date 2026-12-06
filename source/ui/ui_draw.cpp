@@ -35,7 +35,7 @@ void App::pushUndo() {
     e.frame = curFrame; e.layer = curLayer;
     e.before.assign(bm, bm + (size_t)CANVAS_W * CANVAS_H);
     undoStack.push_back(e);
-    while (undoStack.size() > 12) undoStack.erase(undoStack.begin());
+    while (undoStack.size() > 8) undoStack.erase(undoStack.begin());
     redoStack.clear();
 }
 void App::doUndo() {
@@ -291,13 +291,19 @@ void App::drawDrawMode() {
     renderEditorInto(compCur.data());
     bottom.rect(DVX - 1, DVY - 1, DVX + DVW, DVY + DVH, Palette::get(Palette::BORDER));
     {
+        // integer lookup tables instead of float division per pixel
         float s = viewScale();
-        for (int vy = DVY; vy < DVY + DVH; ++vy) {
-            int cy = (int)(panY + (float)(vy - DVY) / s);
-            for (int vx = DVX; vx < DVX + DVW; ++vx) {
-                int cx = (int)(panX + (float)(vx - DVX) / s);
+        int cxmap[DVW], cymap[DVH];
+        for (int i = 0; i < DVW; ++i) cxmap[i] = (int)(panX + (float)i / s);
+        for (int i = 0; i < DVH; ++i) cymap[i] = (int)(panY + (float)i / s);
+        for (int iy = 0; iy < DVH; ++iy) {
+            int cy = cymap[iy];
+            int vy = DVY + iy;
+            bool yOk = (unsigned)cy < (unsigned)CANVAS_H;
+            for (int ix = 0; ix < DVW; ++ix) {
+                int cx = cxmap[ix];
                 uint16_t c = 0;
-                if ((unsigned)cx < (unsigned)CANVAS_W && (unsigned)cy < (unsigned)CANVAS_H)
+                if (yOk && (unsigned)cx < (unsigned)CANVAS_W)
                     c = compCur[(size_t)cy * CANVAS_W + cx];
                 uint16_t out;
                 if (c & 0x8000) out = c;
@@ -305,7 +311,7 @@ void App::drawDrawMode() {
                     bool chk = ((cx / 8) + (cy / 8)) & 1;
                     out = chk ? COL(214, 212, 205) : COL(238, 236, 230);
                 }
-                bottom.px(vx, vy, out);
+                bottom.px(DVX + ix, vy, out);
             }
         }
     }
